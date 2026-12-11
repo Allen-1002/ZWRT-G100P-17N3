@@ -1,0 +1,60 @@
+From: Shenghao Xu <198861993+Allen-1002@users.noreply.github.com>
+Subject: [PATCH] net: zx279133: let mac80211 VAPs bind the flowtable with D-15 off
+
+fw4 probes every lower device with a hardware-offload flowtable and drops
+the ones that refuse the bind. A mac80211 VAP is only "owned" by the NPU
+while wifi_d15_en (or WOE) is active, so with D-15 off the VAPs are left out
+of the flowtable entirely and every routed Wi-Fi packet walks the full
+netfilter/conntrack/NAT/PPPoE path on one 1 GHz A53 (~600 Mbit/s, CPU1 at
+100%).
+
+Accept the indirect flowtable bind for any VAP that has a registered vport.
+Per-flow hardware offload still goes through zx279133_flow_dev_port(),
+which reports no vport while D-15 is off, so those flows stay in the
+software flowtable fast path. With D-15 on nothing changes.
+
+--- a/drivers/net/ethernet/zte/zx279133-offload-api.c
++++ b/drivers/net/ethernet/zte/zx279133-offload-api.c
+@@ -589,6 +589,7 @@
+ 	struct zx279133_eth *eth = np ? np->eth : NULL;
+ 
+ 	return eth && (zx279133_wifi_dev_owned(eth, dev) ||
++		zx279133_wifi_dev_flowtable_bindable(eth, dev) ||
+ 		zx279133_usb_dev_owned(eth, dev) ||
+ 		(zx279133_usb_is_candidate_dev(dev) &&
+ 		 !netif_is_bridge_port(dev) &&
+--- a/drivers/net/ethernet/zte/zx279133-wifi.c
++++ b/drivers/net/ethernet/zte/zx279133-wifi.c
+@@ -372,6 +372,21 @@
+ 	return ops->dev_owned(eth, dev);
+ }
+ 
++/*
++ * A mac80211 VAP with a registered vport may always join the nftables
++ * flowtable. With D-15 off, per-flow hardware offload still fails in
++ * zx279133_flow_dev_port() (no vport is reported), so the flow stays in the
++ * software flowtable fast path instead of the whole bridge port being left
++ * out of the flowtable and every packet walking the full netfilter stack.
++ */
++bool zx279133_wifi_dev_flowtable_bindable(const struct zx279133_eth *eth,
++					  const struct net_device *dev)
++{
++	if (!eth || READ_ONCE(eth->woe_ops) != &zx279133_mtk_woe_ops)
++		return false;
++	return zx279133_mtk_slot_dev_vport(eth, dev, NULL, NULL) == 0;
++}
++
+ bool zx279133_wifi_dev_tun_lan_vport(const struct zx279133_eth *eth,
+ 				     const struct net_device *dev,
+ 				     u8 *vport_out)
+--- a/drivers/net/ethernet/zte/zx279133-wifi.h
++++ b/drivers/net/ethernet/zte/zx279133-wifi.h
+@@ -152,6 +152,8 @@
+ 			    u8 *vport, bool *is_wan);
+ bool zx279133_wifi_dev_owned(const struct zx279133_eth *eth,
+ 			     const struct net_device *dev);
++bool zx279133_wifi_dev_flowtable_bindable(const struct zx279133_eth *eth,
++					  const struct net_device *dev);
+ bool zx279133_wifi_dev_tun_lan_vport(const struct zx279133_eth *eth,
+ 				     const struct net_device *dev,
+ 				     u8 *vport_out);
