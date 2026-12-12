@@ -69,7 +69,9 @@ D-15 是 PPU 微码里的 Wi-Fi 快速路径：上行 D-15b，下行 D-15a。修
 
 ### 4. 其他
 
-- `configs/g100p-17n3-256m-istoreos-25.12.defconfig`：把 `kmod-dummy` 编进固件。透明代理 Nikki 需要它；`kmod-inet-diag` 上游已经内置。
+- `configs/g100p-17n3-256m-istoreos-25.12.defconfig`：
+  - 把 `kmod-dummy` 编进固件。透明代理 Nikki 需要它；`kmod-inet-diag` 上游已经内置。
+  - 把 Docker 需要的 `kmod-veth`、`kmod-br-netfilter`、`kmod-nf-ipvs`、`kmod-ipt-nat`、`kmod-ipt-nat6`、`kmod-ipt-physdev` 编进固件。
 
 ---
 
@@ -123,7 +125,7 @@ uci commit wireless
 
 - **Wi-Fi CPU 占用**：mac80211 + mt76 软件栈每帧大约要 2 万 CPU 周期。D-15 省掉了转发这一段，但 Wi-Fi 驱动本身的开销还在，约每 100 Mbit/s 占 8–10% CPU。原厂固件用联发科私有栈加 WOE 硬件环，开销低得多。WOE 在这个固件里还没打通。
 - **AQL**：见上文，需要手动关闭。
-- **Docker**：内核配置里 `veth`、`br_netfilter`、`ip_vs`、`ipt-nat(6)`、`ipt-physdev` 都是 `=m`，但上游 kmod 源没有打包，所以 `dockerd` 装不上。要用 Docker，需要在 defconfig 里把这几个改成 `=y`，重新编译固件。
+- **Docker**：上游 kmod 源没有打包 Docker 需要的内核模块，本仓库已把 `kmod-veth`、`kmod-br-netfilter`、`kmod-nf-ipvs`、`kmod-ipt-nat`、`kmod-ipt-nat6`、`kmod-ipt-physdev` 编进固件（`bridge-nf-call-*` 默认仍为 0，不影响桥接转发）。`dockerd`、`docker`、`luci-app-dockerman` 可以从 OpenWrt 官方源用 `apk add` 安装；建议把 `data_root` 指到外接硬盘。内存只有约 405 MiB，只适合跑一两个轻量容器。
 - **后装的软件**：sysupgrade 只保留配置，不保留后装的软件（Nikki、mihomo、tcpdump 等），升级后要重装。
 - **外接硬盘**：USB 3.0 正常（约 270–290 MB/s）。控制器不支持 UAS streams，会自动退回 usb-storage 模式。
 
@@ -169,6 +171,7 @@ cd ZWRT-G100P-17N3
 | `net: zx279133: put the D-15 Wi-Fi uplink tag in IDM TX metadata[4]` | 738 |
 | `net: zx279133: steer D-15a Wi-Fi egress on the meta3 vport` | 739 |
 | `net: zx279133: do not transmit D-15 Wi-Fi egress skbs twice` | 740 |
+| `g100p: build Docker kernel modules into the image` | Docker 所需内核模块编进固件 |
 
 ---
 
