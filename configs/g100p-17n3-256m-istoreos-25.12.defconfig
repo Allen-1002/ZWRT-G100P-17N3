@@ -471,21 +471,21 @@ CONFIG_KERNEL_CGROUP_FREEZER=y
 CONFIG_KERNEL_CGROUP_DEVICE=y
 
 # Docker / Container / Virtual Networking / Bridge / Netfilter / SQM
-CONFIG_PACKAGE_kmod-veth=m
-CONFIG_PACKAGE_kmod-br-netfilter=m
-CONFIG_PACKAGE_kmod-nf-ipvs=m
+CONFIG_PACKAGE_kmod-veth=y
+CONFIG_PACKAGE_kmod-br-netfilter=y
+CONFIG_PACKAGE_kmod-nf-ipvs=y
 CONFIG_PACKAGE_kmod-dummy=y
 CONFIG_PACKAGE_kmod-macvlan=m
 CONFIG_PACKAGE_kmod-ipvlan=m
 CONFIG_PACKAGE_kmod-ifb=m
 CONFIG_PACKAGE_kmod-bonding=m
 CONFIG_PACKAGE_kmod-ipt-core=m
-CONFIG_PACKAGE_kmod-ipt-nat=m
-CONFIG_PACKAGE_kmod-ipt-nat6=m
+CONFIG_PACKAGE_kmod-ipt-nat=y
+CONFIG_PACKAGE_kmod-ipt-nat6=y
 CONFIG_PACKAGE_kmod-ipt-conntrack=m
 CONFIG_PACKAGE_kmod-ipt-conntrack-extra=m
 CONFIG_PACKAGE_kmod-ipt-extra=m
-CONFIG_PACKAGE_kmod-ipt-physdev=m
+CONFIG_PACKAGE_kmod-ipt-physdev=y
 CONFIG_PACKAGE_kmod-ipt-ipset=m
 CONFIG_PACKAGE_kmod-ipt-raw=m
 CONFIG_PACKAGE_kmod-ipt-filter=m
